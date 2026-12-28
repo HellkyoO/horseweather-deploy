@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#244638">
+  <meta name="description" content="Les conditions météo et des repères personnalisés pour la couverture de votre cheval.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>HorseWeather — Le bon confort, au bon moment</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home"><span class="brand-mark">HW</span><span>horse<span class="brand-light">weather</span><small>LE CONFORT AU FIL DU TEMPS</small></span></a>
+    <button id="installBtn" class="button button-ghost hidden" type="button">Installer</button>
+  </header>
+
+  <main class="shell">
+    <section id="setup" class="panel setup-panel hidden">
+      <p class="eyebrow">BIENVENUE DANS HORSEWEATHER</p>
+      <h1>Commençons par faire connaissance avec votre cheval.</h1>
+      <p class="muted">Ces informations servent à contextualiser les conditions météo. Elles ne remplacent jamais l'observation du cheval ni l'avis d'un vétérinaire.</p>
+      <form id="horseForm" class="form-grid">
+        <label>Nom du cheval<input name="name" required maxlength="40" placeholder="Ex. : Spirit"></label>
+        <label>Lieu de vie (ville ou code postal)<input name="place" required placeholder="Ex. : Angers"></label>
+        <label>Type de robe / tonte<select name="coat"><option value="unclipped">Non tondu</option><option value="trace">Tonte partielle / de chasse</option><option value="clipped">Tondue</option></select></label>
+        <label>Âge<select name="age"><option value="adult">Adulte</option><option value="young">Jeune</option><option value="senior">Senior</option></select></label>
+        <label>Sensibilité au froid<select name="sensitivity"><option value="normal">Habituelle</option><option value="sensitive">Frileux / sensible</option><option value="robust">Peu frileux</option></select></label>
+        <label>Abri accessible<select name="shelter"><option value="yes">Oui, abri accessible</option><option value="partial">Partiellement</option><option value="no">Non</option></select></label>
+        <label>État corporel<select name="condition"><option value="normal">État corporel habituel</option><option value="thin">Plutôt maigre</option><option value="overweight">En surpoids</option></select></label>
+        <label>Heure du rappel matin<input name="morning" type="time" value="07:00" required></label>
+        <label>Heure du rappel soir<input name="evening" type="time" value="18:00" required></label>
+        <label class="check-row"><input name="reminders" type="checkbox"> Activer les rappels sur cet appareil</label>
+        <button class="button button-primary full" type="submit">Enregistrer le profil <span>→</span></button>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="hero"><div><p class="eyebrow">VOTRE COMPAGNON MÉTÉO</p><h1>Bonjour, <span id="horseName">cavalier</span> <span class="leaf">✳</span></h1><p id="dateLine" class="hero-sub"></p></div><div class="horse-avatar" aria-hidden="true">♞</div></div>
+      <div class="location-line"><span>⌖</span><span id="locationLabel">Localisation</span><button id="editProfile" class="text-button" type="button">Modifier</button><button id="refreshBtn" class="icon-button" aria-label="Actualiser la météo" type="button">↻</button></div>
+      <div id="status" class="status" role="status">Chargement des prévisions…</div>
+      <section class="weather-card">
+        <div class="weather-heading"><div><p class="eyebrow">MÉTÉO DU JOUR</p><h2 id="weatherSummary">Prévisions locales</h2></div><div class="big-weather" id="weatherIcon">☁</div></div>
+        <div class="weather-stats">
+          <div><span class="stat-icon">℃</span><strong id="tempNow">—</strong><small>Température</small></div>
+          <div><span class="stat-icon">☂</span><strong id="rainNow">—</strong><small>Risque de pluie</small></div>
+          <div><span class="stat-icon">♧</span><strong id="windNow">—</strong><small>Vent</small></div>
+        </div>
+        <p class="data-credit">Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>
+      </section>
+      <div class="section-title"><div><p class="eyebrow">LES RENDEZ-VOUS DE</p><h2 id="dayLabel">Aujourd'hui</h2></div><span class="pill">Repères personnalisés</span></div>
+      <div class="recommendations">
+        <article class="recommendation" id="morningCard"><div class="rec-top"><span class="time-icon">☀</span><span class="eyebrow">CE MATIN</span></div><h3 id="morningTitle">Analyse en cours</h3><p id="morningText" class="muted">Nous récupérons les conditions météo.</p><div class="rec-weather" id="morningWeather">—</div></article>
+        <article class="recommendation" id="eveningCard"><div class="rec-top"><span class="time-icon">☾</span><span class="eyebrow">CE SOIR / CETTE NUIT</span></div><h3 id="eveningTitle">Analyse en cours</h3><p id="eveningText" class="muted">Nous récupérons les conditions météo.</p><div class="rec-weather" id="eveningWeather">—</div></article>
+      </div>
+      <aside class="care-note"><span>♡</span><div><strong>Le meilleur indicateur reste votre cheval.</strong><p>Vérifiez régulièrement son confort sous la couverture (chaleur, transpiration, frissons, comportement) et adaptez selon son état, son environnement et les conseils de votre vétérinaire.</p></div></aside>
+      <section class="settings-strip"><div><strong>Rappels</strong><p id="reminderState">Rappels désactivés</p></div><button id="enableNotifications" class="button button-secondary" type="button">Activer les notifications</button></section>
+    </section>
+    <footer><span>HORSEWEATHER · VERSION BÊTA</span><span>Une aide à la décision, pas un diagnostic.</span></footer>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
