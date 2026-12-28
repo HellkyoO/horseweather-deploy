@@ -46,22 +46,54 @@ function summarize(h,p,isNight){
  code:max(h.weather_code,ix),minimum:min(h.apparent_temperature??h.temperature_2m,ix),night:isNight};
 }
 function advice(w,p){
- let score=0; const cold=w.night?w.minimum:w.feels;
- if(cold<=5)score++; if(cold<=0)score+=2; if(w.wind>=25)score++; if(w.wind>=40)score++;
- if(w.chance>=50)score++; if(w.rain>=1||wetCodes.includes(w.code))score++; if(w.rain>=3&&w.wind>=20)score++;
- if(p.coat==="trace")score++; if(p.coat==="clipped")score+=2;
- if(p.sensitivity==="sensitive")score++; if(p.sensitivity==="robust")score--;
- if(p.age==="young"||p.age==="senior")score++; if(p.condition==="thin")score++;
- if(p.shelter==="no")score++; if(p.shelter==="partial")score+=.5; if(p.shelter==="yes")score-=.5;
- const why=[];
- if(cold<=5)why.push(w.night?`minimum ressentie de ${Math.round(w.minimum)} °C cette nuit`:`ressenti de ${Math.round(w.feels)} °C`);
- if(w.wind>=25)why.push(`vent jusqu'à ${Math.round(w.wind)} km/h`);
- if(w.chance>=50||w.rain>=1)why.push("risque de pluie");
- if(p.coat==="clipped")why.push("cheval tondu"); else if(p.coat==="trace")why.push("tonte partielle");
- if(p.sensitivity==="sensitive")why.push("sensibilité au froid"); if(p.shelter==="no")why.push("absence d'abri");
- if(score>=5)return ["Protection à envisager",`Plusieurs facteurs appellent à la vigilance : ${why.slice(0,3).join(", ")||"météo et profil du cheval"}. Vérifiez son confort et l'adéquation de sa couverture avant de décider.`];
- if(score>=3)return ["Surveillez son confort",`Les conditions méritent une observation : ${why.slice(0,3).join(", ")||"conditions variables"}. Tenez compte de son comportement, de son poil et de l'abri disponible.`];
- return ["Pas de signal météo fort",w.night?"Les prévisions de soirée et de nuit ne montrent pas de facteur marqué dans ce calcul. Contrôlez tout de même son confort au coucher et au matin.":"Les conditions de la matinée semblent modérées pour les informations renseignées. Observez le cheval et adaptez selon son confort réel."];
+ let score=0;
+ const cold=w.night?w.minimum:w.feels;
+ const wet= w.chance>=50 || w.rain>=1 || wetCodes.includes(w.code);
+ const windy=w.wind>=25;
+ if(cold<=8)score+=1;
+ if(cold<=4)score+=1;
+ if(cold<=0)score+=2;
+ if(w.wind>=25)score+=1;
+ if(w.wind>=40)score+=1;
+ if(wet)score+=1;
+ if(w.rain>=3 && w.wind>=20)score+=1;
+ if(p.coat==="trace")score+=1;
+ if(p.coat==="clipped")score+=2;
+ if(p.sensitivity==="sensitive")score+=1;
+ if(p.sensitivity==="robust")score-=1;
+ if(p.age==="young"||p.age==="senior")score+=1;
+ if(p.condition==="thin")score+=1;
+ if(p.shelter==="no")score+=1;
+ if(p.shelter==="partial")score+=0.5;
+ if(p.shelter==="yes")score-=0.5;
+
+ const reasons=[];
+ if(cold<=8)reasons.push(w.night?`minimum ressentie prévue de ${Math.round(w.minimum)} °C cette nuit`:`ressenti d'environ ${Math.round(w.feels)} °C`);
+ if(windy)reasons.push(`vent pouvant atteindre ${Math.round(w.wind)} km/h`);
+ if(wet)reasons.push("pluie ou humidité prévue");
+ if(p.coat==="clipped")reasons.push("cheval tondu");
+ else if(p.coat==="trace")reasons.push("tonte partielle");
+ if(p.sensitivity==="sensitive")reasons.push("sensibilité au froid renseignée");
+ if(p.age==="young"||p.age==="senior")reasons.push("âge pouvant demander une vigilance accrue");
+ if(p.condition==="thin")reasons.push("état corporel plutôt maigre");
+ if(p.shelter==="no")reasons.push("absence d'abri accessible");
+
+ let title,body,kind;
+ if(wet && cold<=8 && (windy || score>=4)){
+   kind="rain"; title="Couverture imperméable à envisager";
+   body=`La combinaison de fraîcheur et de conditions humides mérite attention${reasons.length?` : ${reasons.slice(0,3).join(", ")}`:""}. Si une couverture est nécessaire, vérifiez qu'elle est adaptée, imperméable et respirante, et qu'elle ne risque pas de tenir trop chaud.`;
+ } else if(score>=6 || (cold<=0 && score>=4)){
+   kind="warm"; title="Protection contre le froid à envisager";
+   body=`Plusieurs facteurs de froid sont réunis${reasons.length?` : ${reasons.slice(0,3).join(", ")}`:""}. Évaluez une couverture adaptée au cheval et aux conditions réelles, puis contrôlez régulièrement son confort.`;
+ } else if(score>=3 || cold<=8 || windy || wet){
+   kind="watch"; title="Couverture légère à évaluer";
+   body=`La situation mérite une vérification${reasons.length?` : ${reasons.slice(0,3).join(", ")}`:""}. Une couverture légère peut être envisagée si ton cheval montre des signes d'inconfort ou s'il est exposé.`;
+ } else {
+   kind="none"; title="Pas de couverture particulièrement indiquée";
+   body="Les prévisions et les caractéristiques renseignées ne font pas ressortir de besoin évident de couverture pour cette période. Laisse-le sans couverture si son confort le confirme et continue de l'observer.";
+ }
+ if(p.shelter==="yes" && kind!=="none") body+=" Son accès à un abri reste un élément favorable.";
+ return {title,body,kind};
 }
 function render(prefix,h,w){
  const [title,body]=advice(w,profile);$(`${prefix}Title`).textContent=title;$(`${prefix}Text`).textContent=body;
