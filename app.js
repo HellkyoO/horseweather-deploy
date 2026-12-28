@@ -96,7 +96,7 @@ function advice(w,p){
  return {title,body,kind};
 }
 function render(prefix,h,w){
- const [title,body]=advice(w,profile);$(`${prefix}Title`).textContent=title;$(`${prefix}Text`).textContent=body;
+ const {title,body}=advice(w,profile);$(`${prefix}Title`).textContent=title;$(`${prefix}Text`).textContent=body;
  $(`${prefix}Weather`).textContent=`${Math.round(w.temp)} °C (ressenti ${Math.round(w.feels)} °C) · pluie ${Math.round(w.chance)} % · vent max ${Math.round(w.wind)} km/h${w.night?` · mini nuit ${Math.round(w.minimum)} °C ressenti`:""}`;
 }
 async function refreshWeather(){
