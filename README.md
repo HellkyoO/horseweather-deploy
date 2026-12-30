@@ -1,8 +1,8 @@
-# HorseWeather — v0.7.0
+# HorseWeather — v0.7.1
 
 PWA de repères météo personnalisés pour les propriétaires de chevaux.
 
-## Nouveautés v0.7.0
+## Nouveautés v0.7.1
 - Plusieurs profils équins sur un même appareil, avec migration automatique du profil v0.6.
 - Inventaire de couvertures individuel (type, grammage, imperméabilité).
 - Prévisions météo sur sept jours.

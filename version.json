@@ -1,7 +1,6 @@
 {
   "name": "HorseWeather",
-  "version": "0.7.0",
-  "build": "HW-0.7.0",
-  "releaseDate": "2026-12-30",
-  "features": ["multi-horse", "blanket-inventory", "seven-day-forecast", "weather-watch", "comfort-journal"]
+  "version": "0.7.1",
+  "build": "HW-0.7.1",
+  "releaseDate": "2026-12-30"
 }

@@ -30,8 +30,16 @@
 <aside class="care-note"><span>♡</span><div><strong>Le meilleur indicateur reste votre cheval.</strong><p>Vérifiez régulièrement sa chaleur, sa transpiration, ses frissons et son comportement. Adaptez selon son état, son environnement et les conseils de votre vétérinaire.</p></div></aside>
 <section class="settings-strip"><div><strong>Rappels et gestion</strong><p id="reminderState">Rappels désactivés</p></div><div class="settings-actions"><button id="enableNotifications" class="button button-secondary" type="button">Activer les notifications</button><button id="deleteHorseBtn" class="button button-ghost" type="button">Supprimer ce cheval</button></div></section>
 </section>
-<footer class="app-footer"><span>HORSEWEATHER · <strong id="appVersion">v0.7.0</strong> · <button id="changelogBtn" class="footer-link" type="button" aria-expanded="false">Nouveautés</button></span><span>Une aide à la décision, pas un diagnostic.</span></footer>
-<section id="changelogPanel" class="changelog-panel hidden" aria-label="Nouveautés"><strong>Nouveautés — v0.7.0</strong><ul><li>Gestion de plusieurs profils de chevaux sur un même appareil.</li><li>Inventaire individuel des couvertures.</li><li>Prévisions météo sur sept jours.</li><li>Repères de vigilance météo sur les trois prochains jours.</li><li>Journal personnel des observations de confort.</li><li>Migration automatique du profil v0.6 existant.</li></ul><small>Version 0.7.0 · 30 décembre 2026</small></section>
+<section id="updateBanner" class="update-banner hidden" role="status" aria-live="polite">
+  <div class="update-copy">
+    <strong>Nouvelle version disponible</strong>
+    <span>Une mise à jour de HorseWeather est prête.</span>
+  </div>
+  <button id="applyUpdateBtn" class="button button-primary" type="button">Actualiser</button>
+  <button id="dismissUpdateBtn" class="update-dismiss" type="button" aria-label="Plus tard">Plus tard</button>
+</section>
+<footer class="app-footer"><span>HORSEWEATHER · <strong id="appVersion">v0.7.1</strong> · <button id="changelogBtn" class="footer-link" type="button" aria-expanded="false">Nouveautés</button></span><span>Une aide à la décision, pas un diagnostic.</span></footer>
+<section id="changelogPanel" class="changelog-panel hidden" aria-label="Nouveautés"><strong>Nouveautés — v0.7.1</strong><ul><li>Gestion de plusieurs profils de chevaux sur un même appareil.</li><li>Inventaire individuel des couvertures.</li><li>Prévisions météo sur sept jours.</li><li>Repères de vigilance météo sur les trois prochains jours.</li><li>Journal personnel des observations de confort.</li><li>Migration automatique du profil v0.6 existant.</li><li>Mise à jour de l’application détectée automatiquement, avec bouton d’actualisation.</li><li>Récupération réseau prioritaire pour éviter de servir durablement une ancienne interface.</li></ul><small>Version 0.7.1 · 30 décembre 2026</small></section>
 </main>
 <script src="decision-engine.js" defer></script><script src="app.js" defer></script>
 </body></html>

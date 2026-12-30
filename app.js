@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const KEY='horseweather.data.v2',OLD_KEY='horseweather.profile.v1',APP_VERSION='0.7.0';
+const KEY='horseweather.data.v2',OLD_KEY='horseweather.profile.v1',APP_VERSION='0.7.1';
 let state={horses:[],activeId:null},weatherCache=null,installPrompt=null;
 const uid=()=>`h${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}`;
 function initVersion(){ $('appVersion').textContent=`v${APP_VERSION}`;$('changelogBtn').addEventListener('click',()=>{const p=$('changelogPanel');p.classList.toggle('hidden');$('changelogBtn').setAttribute('aria-expanded',String(!p.classList.contains('hidden')));});}
@@ -32,5 +32,43 @@ $('journalForm').addEventListener('submit',e=>{e.preventDefault();const f=new Fo
 $('deleteHorseBtn').addEventListener('click',()=>{const h=active();if(!h||!confirm(`Supprimer le profil de ${h.name} et ses données sur cet appareil ?`))return;state.horses=state.horses.filter(x=>x.id!==h.id);state.activeId=state.horses[0]?.id||null;persist();if(state.horses.length)renderDashboard();else{hide('dashboard');show('setup');$('horseForm').reset()}});
 $('enableNotifications').addEventListener('click',async()=>{if(!('Notification'in window)){alert('Notifications non prises en charge sur ce navigateur.');return}const p=await Notification.requestPermission();if(p==='granted'){new Notification('HorseWeather',{body:'Notifications autorisées. Les alertes affichées dans l’application sont consultables lors de votre visite.'});$('reminderState').textContent='Notifications autorisées · alertes automatiques en arrière-plan non configurées'}else alert('Autorisation non accordée.')});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;show('installBtn')});$('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;hide('installBtn')});
-initVersion();loadState();if(state.horses.length)renderDashboard();else show('setup');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+initVersion();loadState();if(state.horses.length)renderDashboard();else show('setup');
+function initAppUpdates(){
+ if(!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
+ const banner=$('updateBanner'),apply=$('applyUpdateBtn'),dismiss=$('dismissUpdateBtn');
+ let refreshing=false,registration=null;
+ const showUpdate=()=>{if(banner)banner.classList.remove('hidden')};
+ const hideUpdate=()=>{if(banner)banner.classList.add('hidden')};
+ const watchWaiting=reg=>{registration=reg;if(reg.waiting && navigator.serviceWorker.controller)showUpdate()};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(refreshing)return;
+   refreshing=true;
+   window.location.reload();
+ });
+ if(apply)apply.addEventListener('click',()=>{
+   const waiting=registration?.waiting;
+   if(!waiting)return;
+   apply.disabled=true;apply.textContent='Mise à jour…';
+   waiting.postMessage({type:'SKIP_WAITING'});
+ });
+ if(dismiss)dismiss.addEventListener('click',hideUpdate);
+ window.addEventListener('load',async()=>{
+   try{
+     registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+     watchWaiting(registration);
+     registration.addEventListener('updatefound',()=>{
+       const worker=registration.installing;
+       if(!worker)return;
+       worker.addEventListener('statechange',()=>{
+         if(worker.state==='installed' && navigator.serviceWorker.controller)showUpdate();
+       });
+     });
+     const check=()=>registration.update().catch(()=>{});
+     window.addEventListener('focus',check);
+     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+     window.setInterval(check,30*60*1000);
+   }catch(error){console.warn('Vérification des mises à jour indisponible.',error)}
+ });
+}
+initAppUpdates();
 $('cancelProfile').addEventListener('click',()=>{if(state.horses.length){hide('setup');show('dashboard')}else{$('horseForm').reset()}});
