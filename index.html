@@ -58,8 +58,22 @@
       <aside class="care-note"><span>♡</span><div><strong>Le meilleur indicateur reste votre cheval.</strong><p>Vérifiez régulièrement son confort sous la couverture (chaleur, transpiration, frissons, comportement) et adaptez selon son état, son environnement et les conseils de votre vétérinaire.</p></div></aside>
       <section class="settings-strip"><div><strong>Rappels</strong><p id="reminderState">Rappels désactivés</p></div><div class="settings-actions"><button id="enableNotifications" class="button button-secondary" type="button">Activer les notifications</button><button id="resetProfile" class="button button-ghost" type="button">Supprimer le profil et recommencer</button></div></section>
     </section>
-    <footer><span>HORSEWEATHER · VERSION BÊTA</span><span>Une aide à la décision, pas un diagnostic.</span></footer>
+    <footer class="app-footer">
+      <span>HORSEWEATHER · <strong id="appVersion">v0.6.0</strong> · <button id="changelogBtn" class="footer-link" type="button" aria-expanded="false">Nouveautés</button></span>
+      <span>Une aide à la décision, pas un diagnostic.</span>
+    </footer>
+    <section id="changelogPanel" class="changelog-panel hidden" aria-label="Nouveautés de la version">
+      <strong>Nouveautés — v0.6.0</strong>
+      <ul>
+        <li>Version affichée directement dans l'application.</li>
+        <li>Moteur de décision isolé et restructuré.</li>
+        <li>Analyse des périodes météo sans utiliser le code météo le plus élevé comme indicateur de gravité.</li>
+        <li>Gestion des données manquantes et explications plus transparentes.</li>
+      </ul>
+      <small>Build initial de la branche v0.6 · 30 décembre 2026</small>
+    </section>
   </main>
+  <script src="decision-engine.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

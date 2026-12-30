@@ -1,24 +1,33 @@
-# HorseWeather — version bêta
+# HorseWeather — v0.6.0
 
-Application web progressive (PWA) de démonstration : profil d'un cheval, météo locale via Open-Meteo et repères indicatifs matin/soir.
+Application web progressive (PWA) de repères météo personnalisés pour les propriétaires de chevaux.
+
+## Nouveautés v0.6.0
+- Numéro de version visible dans le pied de page et mini journal des nouveautés.
+- Moteur de décision extrait dans `decision-engine.js` pour faciliter les tests et les évolutions.
+- Agrégation météo corrigée : les codes météo sont évalués comme un ensemble, et non via leur valeur maximale.
+- Les données manquantes peuvent conduire à une réponse explicite « Données météo insuffisantes ».
+- Explications plus transparentes sur les facteurs utilisés.
 
 ## Fichiers
 - `index.html` : structure de l'application
 - `styles.css` : interface responsive
-- `app.js` : profil, géocodage, météo et repères indicatifs
+- `app.js` : profil, géocodage, météo et rendu
+- `decision-engine.js` : logique de décision indépendante
+- `version.json` : métadonnées de version
 - `manifest.webmanifest` : configuration PWA
-- `sw.js` : cache hors-ligne de base
+- `sw.js` : cache hors-ligne
 - `icons/` : icônes de l'application
+- `tests/decision-engine.test.js` : tests du moteur (Node.js)
+
+## Tests
+Avec Node.js installé, depuis la racine du projet :
+```bash
+node --test tests/decision-engine.test.js
+```
 
 ## Mise en ligne
-Publier le contenu de ce dossier à la racine d'un hébergement HTTPS (par exemple Vercel). L'application utilise l'API publique Open-Meteo.
+Publier le contenu de ce dossier à la racine de l'hébergement HTTPS. Vercel déploie automatiquement les commits de la branche `main`.
 
 ## Limites importantes
-- Les conseils de couverture sont des heuristiques expérimentales, pas des recommandations vétérinaires validées.
-- Le profil est stocké localement dans le navigateur (`localStorage`) : aucun compte ni synchronisation multi-appareils.
-- Les rappels ne sont pas des notifications push fiables. La permission de notification est demandée, mais des notifications planifiées lorsque l'application est fermée nécessitent un service push et un serveur.
-- Les données météo nécessitent une connexion internet.
-
-
-## Version 0.4
-Les cartes matin/soir affichent maintenant une consigne explicite : pas de couverture particulièrement indiquée, couverture légère à évaluer, couverture imperméable à envisager, ou protection contre le froid à envisager. Ces catégories sont des repères expérimentaux et ne remplacent pas l'observation du cheval ni un avis vétérinaire.
+Les conseils de couverture restent des heuristiques expérimentales, non validées comme recommandations vétérinaires. Ils ne remplacent ni l'observation du cheval ni l'avis d'un vétérinaire. L'humidité est affichée comme contexte mais n'est pas utilisée seule pour décider. Les profils restent stockés localement dans le navigateur.

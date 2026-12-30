@@ -1,6 +1,12 @@
 const $ = id => document.getElementById(id);
 const KEY = "horseweather.profile.v1";
+const APP_VERSION = "0.6.0";
 let profile = null, installPrompt = null;
+function initVersion(){
+ const version=$("appVersion"); if(version) version.textContent=`v${APP_VERSION}`;
+ const panel=$("changelogPanel"),button=$("changelogBtn");
+ if(button&&panel) button.addEventListener("click",()=>{const hidden=panel.classList.toggle("hidden");button.setAttribute("aria-expanded",String(!hidden));});
+}
 function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
 function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error)}
@@ -41,62 +47,23 @@ function periods(h,current){
 }
 function summarize(h,p,isNight){
  const i=p.at,ix=p.ix,t=Number(h.temperature_2m[i]),feels=Number(h.apparent_temperature?.[i]??t);
- return {temp:t,feels,wind:max(h.wind_speed_10m,ix),chance:max(h.precipitation_probability,ix),
- rain:ix.reduce((s,j)=>s+Number(h.precipitation?.[j]??0),0),humidity:avg(h.relative_humidity_2m,ix),
- code:max(h.weather_code,ix),minimum:min(h.apparent_temperature??h.temperature_2m,ix),night:isNight};
+ const codes=ix.map(j=>Number(h.weather_code?.[j])).filter(Number.isFinite);
+ return {
+  temp:t,feels,
+  wind:max(h.wind_speed_10m,ix),
+  chance:max(h.precipitation_probability,ix),
+  rain:ix.reduce((s,j)=>s+Number(h.precipitation?.[j]??0),0),
+  humidity:avg(h.relative_humidity_2m,ix),
+  codes,
+  minimum:min(h.apparent_temperature??h.temperature_2m,ix),
+  night:isNight
+ };
 }
-function advice(w,p){
- let score=0;
- const cold=w.night?w.minimum:w.feels;
- const wet= w.chance>=50 || w.rain>=1 || wetCodes.includes(w.code);
- const windy=w.wind>=25;
- if(cold<=8)score+=1;
- if(cold<=4)score+=1;
- if(cold<=0)score+=2;
- if(w.wind>=25)score+=1;
- if(w.wind>=40)score+=1;
- if(wet)score+=1;
- if(w.rain>=3 && w.wind>=20)score+=1;
- if(p.coat==="trace")score+=1;
- if(p.coat==="clipped")score+=2;
- if(p.sensitivity==="sensitive")score+=1;
- if(p.sensitivity==="robust")score-=1;
- if(p.age==="young"||p.age==="senior")score+=1;
- if(p.condition==="thin")score+=1;
- if(p.shelter==="no")score+=1;
- if(p.shelter==="partial")score+=0.5;
- if(p.shelter==="yes")score-=0.5;
-
- const reasons=[];
- if(cold<=8)reasons.push(w.night?`minimum ressentie prévue de ${Math.round(w.minimum)} °C cette nuit`:`ressenti d'environ ${Math.round(w.feels)} °C`);
- if(windy)reasons.push(`vent pouvant atteindre ${Math.round(w.wind)} km/h`);
- if(wet)reasons.push("pluie ou humidité prévue");
- if(p.coat==="clipped")reasons.push("cheval tondu");
- else if(p.coat==="trace")reasons.push("tonte partielle");
- if(p.sensitivity==="sensitive")reasons.push("sensibilité au froid renseignée");
- if(p.age==="young"||p.age==="senior")reasons.push("âge pouvant demander une vigilance accrue");
- if(p.condition==="thin")reasons.push("état corporel plutôt maigre");
- if(p.shelter==="no")reasons.push("absence d'abri accessible");
-
- let title,body,kind;
- if(wet && cold<=8 && (windy || score>=4)){
-   kind="rain"; title="Couverture imperméable à envisager";
-   body=`La combinaison de fraîcheur et de conditions humides mérite attention${reasons.length?` : ${reasons.slice(0,3).join(", ")}`:""}. Si une couverture est nécessaire, vérifiez qu'elle est adaptée, imperméable et respirante, et qu'elle ne risque pas de tenir trop chaud.`;
- } else if(score>=6 || (cold<=0 && score>=4)){
-   kind="warm"; title="Protection contre le froid à envisager";
-   body=`Plusieurs facteurs de froid sont réunis${reasons.length?` : ${reasons.slice(0,3).join(", ")}`:""}. Évaluez une couverture adaptée au cheval et aux conditions réelles, puis contrôlez régulièrement son confort.`;
- } else if(score>=3 || cold<=8 || windy || wet){
-   kind="watch"; title="Couverture légère à évaluer";
-   body=`La situation mérite une vérification${reasons.length?` : ${reasons.slice(0,3).join(", ")}`:""}. Une couverture légère peut être envisagée si ton cheval montre des signes d'inconfort ou s'il est exposé.`;
- } else {
-   kind="none"; title="Pas de couverture particulièrement indiquée";
-   body="Les prévisions et les caractéristiques renseignées ne font pas ressortir de besoin évident de couverture pour cette période. Laisse-le sans couverture si son confort le confirme et continue de l'observer.";
- }
- if(p.shelter==="yes" && kind!=="none") body+=" Son accès à un abri reste un élément favorable.";
- return {title,body,kind};
-}
+function advice(w,p){ return HorseWeatherEngine.decide(w,p); }
 function render(prefix,h,w){
- const {title,body}=advice(w,profile);$(`${prefix}Title`).textContent=title;$(`${prefix}Text`).textContent=body;
+ const result=advice(w,profile);
+ $(`${prefix}Title`).textContent=result.title;$(`${prefix}Text`).textContent=result.body;
+ const card=$(`${prefix}Card`);card.dataset.kind=result.kind;
  $(`${prefix}Weather`).textContent=`${Math.round(w.temp)} °C (ressenti ${Math.round(w.feels)} °C) · pluie ${Math.round(w.chance)} % · vent max ${Math.round(w.wind)} km/h${w.night?` · mini nuit ${Math.round(w.minimum)} °C ressenti`:""}`;
 }
 async function refreshWeather(){
@@ -130,6 +97,7 @@ $("resetProfile").addEventListener("click",()=>{
 $("enableNotifications").addEventListener("click",async()=>{if(!("Notification"in window)){alert("Notifications non prises en charge.");return}const p=await Notification.requestPermission();if(p==="granted"){new Notification("HorseWeather",{body:"Permission accordée. Les rappels automatiques application fermée ne sont pas encore configurés."});$("reminderState").textContent="Permission accordée · rappels automatiques non configurés"}else alert("Autorisation non accordée.")});
 window.addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();installPrompt=ev;show("installBtn")});
 $("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;hide("installBtn")});
+initVersion();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 profile=load();
 if(profile){$("horseName").textContent=profile.name;hide("setup");show("dashboard");$("reminderState").textContent=profile.reminders?`Rappels souhaités à ${profile.morning} et ${profile.evening} (application ouverte)`:"Rappels désactivés";refreshWeather()}else show("setup");
