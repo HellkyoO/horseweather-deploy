@@ -1,103 +1,36 @@
-const $ = id => document.getElementById(id);
-const KEY = "horseweather.profile.v1";
-const APP_VERSION = "0.6.0";
-let profile = null, installPrompt = null;
-function initVersion(){
- const version=$("appVersion"); if(version) version.textContent=`v${APP_VERSION}`;
- const panel=$("changelogPanel"),button=$("changelogBtn");
- if(button&&panel) button.addEventListener("click",()=>{const hidden=panel.classList.toggle("hidden");button.setAttribute("aria-expanded",String(!hidden));});
-}
-function show(id){$(id).classList.remove("hidden")}
-function hide(id){$(id).classList.add("hidden")}
-function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error)}
-function weatherLabel(c){
- if(c===0)return["Ciel dégagé","☀"]; if([1,2].includes(c))return["Éclaircies et nuages","🌤"];
- if(c===3)return["Ciel couvert","☁"]; if([45,48].includes(c))return["Brouillard","🌫"];
- if([51,53,55,56,57].includes(c))return["Bruine","🌦"];
- if([61,63,65,66,67,80,81,82].includes(c))return["Pluie","🌧"];
- if([71,73,75,77,85,86].includes(c))return["Neige ou neige fondue","❄"];
- if([95,96,99].includes(c))return["Orage","⛈"]; return["Conditions variables","☁"];
-}
-const wetCodes=[51,53,55,56,57,61,63,65,66,67,80,81,82,85,86];
-async function geocode(place){
- const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(place)}&count=1&language=fr&format=json`);
- if(!r.ok)throw Error("Recherche de ville impossible.");
- const d=await r.json(); if(!d.results?.length)throw Error("Ville introuvable. Vérifiez le nom ou le code postal.");
- return d.results[0];
-}
-async function getWeather(loc){
- const q=new URLSearchParams({latitude:loc.latitude,longitude:loc.longitude,
- current:"temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m",
- hourly:"temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m",
- forecast_days:"2",timezone:"auto"});
- const r=await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
- if(!r.ok)throw Error("Prévisions météo indisponibles."); return r.json();
-}
-const hourOf=t=>Number((t.match(/T(\d{2}):/)||[])[1]||12);
-const max=(a,ix)=>Math.max(...ix.map(i=>Number(a?.[i]??0)));
-const min=(a,ix)=>Math.min(...ix.map(i=>Number(a?.[i]??0)));
-const avg=(a,ix)=>ix.reduce((s,i)=>s+Number(a?.[i]??0),0)/ix.length;
-function periods(h,current){
- const day=current.slice(0,10),tomorrow=new Date(Date.parse(day+"T12:00:00")+86400000).toISOString().slice(0,10);
- const morningDay=hourOf(current)>10?tomorrow:day;
- const m=[],e=[];
- h.time.forEach((t,i)=>{const d=t.slice(0,10),hr=hourOf(t);if(d===morningDay&&hr>=6&&hr<=10)m.push(i);if((d===day&&hr>=18)||(d===tomorrow&&hr<=6))e.push(i)});
- const nearest=(a,target)=>a.reduce((b,i)=>Math.abs(hourOf(h.time[i])-target)<Math.abs(hourOf(h.time[b])-target)?i:b,a[0]);
- return {m:m.length?{ix:m,at:nearest(m,8)}:{ix:[0],at:0},e:e.length?{ix:e,at:nearest(e,21)}:{ix:[h.time.length-1],at:h.time.length-1}};
-}
-function summarize(h,p,isNight){
- const i=p.at,ix=p.ix,t=Number(h.temperature_2m[i]),feels=Number(h.apparent_temperature?.[i]??t);
- const codes=ix.map(j=>Number(h.weather_code?.[j])).filter(Number.isFinite);
- return {
-  temp:t,feels,
-  wind:max(h.wind_speed_10m,ix),
-  chance:max(h.precipitation_probability,ix),
-  rain:ix.reduce((s,j)=>s+Number(h.precipitation?.[j]??0),0),
-  humidity:avg(h.relative_humidity_2m,ix),
-  codes,
-  minimum:min(h.apparent_temperature??h.temperature_2m,ix),
-  night:isNight
- };
-}
-function advice(w,p){ return HorseWeatherEngine.decide(w,p); }
-function render(prefix,h,w){
- const result=advice(w,profile);
- $(`${prefix}Title`).textContent=result.title;$(`${prefix}Text`).textContent=result.body;
- const card=$(`${prefix}Card`);card.dataset.kind=result.kind;
- $(`${prefix}Weather`).textContent=`${Math.round(w.temp)} °C (ressenti ${Math.round(w.feels)} °C) · pluie ${Math.round(w.chance)} % · vent max ${Math.round(w.wind)} km/h${w.night?` · mini nuit ${Math.round(w.minimum)} °C ressenti`:""}`;
-}
-async function refreshWeather(){
- status("Recherche de la météo locale…");
- try{
-  const loc=await geocode(profile.place),data=await getWeather(loc),c=data.current,[label,icon]=weatherLabel(c.weather_code);
-  $("locationLabel").textContent=`${loc.name}${loc.admin1?" · "+loc.admin1:""}`;$("weatherSummary").textContent=label;$("weatherIcon").textContent=icon;
-  $("tempNow").textContent=`${Math.round(c.temperature_2m)} °C`;$("rainNow").textContent=`${Number(c.precipitation).toFixed(1)} mm`;$("windNow").textContent=`${Math.round(c.wind_speed_10m)} km/h`;
-  const ps=periods(data.hourly,data.current.time);render("morning",data.hourly,summarize(data.hourly,ps.m,false));render("evening",data.hourly,summarize(data.hourly,ps.e,true));
-  $("dateLine").textContent=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long"}).format(new Date());$("dayLabel").textContent="Aujourd'hui";
-  status(`Prévisions actualisées pour ${loc.name}. Repères indicatifs, à confronter à l'observation du cheval.`);
- }catch(err){status(err.message||"Une erreur est survenue.",true)}
-}
-function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}}
-function save(p){profile=p;localStorage.setItem(KEY,JSON.stringify(p));$("horseName").textContent=p.name;
- $("reminderState").textContent=p.reminders?`Rappels souhaités à ${p.morning} et ${p.evening} (application ouverte)`:"Rappels désactivés";hide("setup");show("dashboard");refreshWeather()}
-$("horseForm").addEventListener("submit",ev=>{ev.preventDefault();const f=new FormData(ev.currentTarget);save({name:f.get("name").trim(),place:f.get("place").trim(),coat:f.get("coat"),age:f.get("age"),sensitivity:f.get("sensitivity"),shelter:f.get("shelter"),condition:f.get("condition"),morning:f.get("morning"),evening:f.get("evening"),reminders:f.get("reminders")==="on"})});
-$("editProfile").addEventListener("click",()=>{if(!profile)return;const form=$("horseForm");Object.entries(profile).forEach(([k,v])=>{const el=form.elements.namedItem(k);if(el){if(el.type==="checkbox")el.checked=!!v;else el.value=v}});hide("dashboard");show("setup")});
-$("refreshBtn").addEventListener("click",refreshWeather);
-
-$("resetProfile").addEventListener("click",()=>{
- if(!confirm("Supprimer le profil de ce cheval de cet appareil et recommencer ?")) return;
- localStorage.removeItem(KEY);
- profile=null;
- $("horseForm").reset();
- hide("dashboard");
- show("setup");
- status("Créez un nouveau profil pour commencer.");
-});
-
-$("enableNotifications").addEventListener("click",async()=>{if(!("Notification"in window)){alert("Notifications non prises en charge.");return}const p=await Notification.requestPermission();if(p==="granted"){new Notification("HorseWeather",{body:"Permission accordée. Les rappels automatiques application fermée ne sont pas encore configurés."});$("reminderState").textContent="Permission accordée · rappels automatiques non configurés"}else alert("Autorisation non accordée.")});
-window.addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();installPrompt=ev;show("installBtn")});
-$("installBtn").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;hide("installBtn")});
-initVersion();
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-profile=load();
-if(profile){$("horseName").textContent=profile.name;hide("setup");show("dashboard");$("reminderState").textContent=profile.reminders?`Rappels souhaités à ${profile.morning} et ${profile.evening} (application ouverte)`:"Rappels désactivés";refreshWeather()}else show("setup");
+const $=id=>document.getElementById(id);
+const KEY='horseweather.data.v2',OLD_KEY='horseweather.profile.v1',APP_VERSION='0.7.0';
+let state={horses:[],activeId:null},weatherCache=null,installPrompt=null;
+const uid=()=>`h${Date.now().toString(36)}${Math.random().toString(36).slice(2,7)}`;
+function initVersion(){ $('appVersion').textContent=`v${APP_VERSION}`;$('changelogBtn').addEventListener('click',()=>{const p=$('changelogPanel');p.classList.toggle('hidden');$('changelogBtn').setAttribute('aria-expanded',String(!p.classList.contains('hidden')));});}
+function status(msg,error=false){$('status').textContent=msg;$('status').classList.toggle('error',error)}
+function show(id){$(id).classList.remove('hidden')}function hide(id){$(id).classList.add('hidden')}
+function active(){return state.horses.find(h=>h.id===state.activeId)||null}
+function persist(){localStorage.setItem(KEY,JSON.stringify(state))}
+function normalizeHorse(p={}){return{id:p.id||uid(),name:p.name||'Mon cheval',place:p.place||'',coat:p.coat||'unclipped',age:p.age||'adult',sensitivity:p.sensitivity||'normal',shelter:p.shelter||'yes',condition:p.condition||'normal',morning:p.morning||'07:00',evening:p.evening||'18:00',reminders:!!p.reminders,blankets:Array.isArray(p.blankets)?p.blankets:[],journal:Array.isArray(p.journal)?p.journal:[]}}
+function loadState(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.horses)){state=d;return}}catch{}try{const old=JSON.parse(localStorage.getItem(OLD_KEY));if(old){const h=normalizeHorse(old);state={horses:[h],activeId:h.id};persist();return}}catch{}state={horses:[],activeId:null}}
+function weatherLabel(c){if(c===0)return['Ciel dégagé','☀'];if([1,2].includes(c))return['Éclaircies et nuages','🌤'];if(c===3)return['Ciel couvert','☁'];if([45,48].includes(c))return['Brouillard','🌫'];if([51,53,55,56,57].includes(c))return['Bruine','🌦'];if([61,63,65,66,67,80,81,82].includes(c))return['Pluie','🌧'];if([71,73,75,77,85,86].includes(c))return['Neige ou neige fondue','❄'];if([95,96,99].includes(c))return['Orage','⛈'];return['Conditions variables','☁']}
+async function geocode(place){const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(place)}&count=1&language=fr&format=json`);if(!r.ok)throw Error('Recherche de ville impossible.');const d=await r.json();if(!d.results?.length)throw Error('Ville introuvable. Vérifiez le nom ou le code postal.');return d.results[0]}
+async function getWeather(loc){const q=new URLSearchParams({latitude:loc.latitude,longitude:loc.longitude,current:'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m',hourly:'temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max',forecast_days:'7',timezone:'auto'});const r=await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);if(!r.ok)throw Error('Prévisions météo indisponibles.');return r.json()}
+const hour=t=>Number((t.match(/T(\d{2}):/)||[])[1]||12),max=(a,ix)=>Math.max(...ix.map(i=>Number(a?.[i]??0))),min=(a,ix)=>Math.min(...ix.map(i=>Number(a?.[i]??0))),avg=(a,ix)=>ix.reduce((s,i)=>s+Number(a?.[i]??0),0)/ix.length;
+function periods(h,current){const day=current.slice(0,10),tomorrow=new Date(Date.parse(day+'T12:00:00')+86400000).toISOString().slice(0,10),morningDay=hour(current)>10?tomorrow:day,m=[],e=[];h.time.forEach((t,i)=>{const d=t.slice(0,10),hr=hour(t);if(d===morningDay&&hr>=6&&hr<=10)m.push(i);if((d===day&&hr>=18)||(d===tomorrow&&hr<=6))e.push(i)});const nearest=(a,target)=>a.reduce((b,i)=>Math.abs(hour(h.time[i])-target)<Math.abs(hour(h.time[b])-target)?i:b,a[0]);return{m:m.length?{ix:m,at:nearest(m,8)}:{ix:[0],at:0},e:e.length?{ix:e,at:nearest(e,21)}:{ix:[h.time.length-1],at:h.time.length-1}}}
+function summarize(h,p,night){const i=p.at,ix=p.ix,t=Number(h.temperature_2m[i]),feels=Number(h.apparent_temperature?.[i]??t);return{temp:t,feels,wind:max(h.wind_speed_10m,ix),chance:max(h.precipitation_probability,ix),rain:ix.reduce((s,j)=>s+Number(h.precipitation?.[j]??0),0),humidity:avg(h.relative_humidity_2m,ix),codes:ix.map(j=>Number(h.weather_code?.[j])).filter(Number.isFinite),minimum:min(h.apparent_temperature??h.temperature_2m,ix),night}}
+function renderRec(prefix,w,h){const r=HorseWeatherEngine.decide(w,h);$(prefix+'Title').textContent=r.title;$(prefix+'Text').textContent=r.body;$(prefix+'Card').dataset.kind=r.kind;$(prefix+'Weather').textContent=`${Math.round(w.temp)} °C (ressenti ${Math.round(w.feels)} °C) · pluie ${Math.round(w.chance)} % · vent max ${Math.round(w.wind)} km/h${w.night?` · mini nuit ${Math.round(w.minimum)} °C ressenti`:''}`}
+function renderForecast(d){const wrap=$('forecastGrid');wrap.innerHTML='';d.daily.time.forEach((date,i)=>{const [label,icon]=weatherLabel(d.daily.weather_code[i]);const el=document.createElement('article');el.className='forecast-day';const day=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short'}).format(new Date(date+'T12:00:00'));el.innerHTML=`<strong>${day}</strong><span class="forecast-icon">${icon}</span><span>${label}</span><b>${Math.round(d.daily.temperature_2m_max[i])}° / ${Math.round(d.daily.temperature_2m_min[i])}°</b><small>Pluie ${Math.round(d.daily.precipitation_probability_max[i]||0)} % · vent ${Math.round(d.daily.wind_speed_10m_max[i])} km/h</small>`;wrap.appendChild(el)})}
+function renderAlerts(d,h){const alerts=[];d.daily.time.slice(0,3).forEach((date,i)=>{if((d.daily.wind_speed_10m_max[i]||0)>=45)alerts.push(`Vent fort prévu le ${new Intl.DateTimeFormat('fr-FR',{weekday:'long'}).format(new Date(date+'T12:00:00'))} (${Math.round(d.daily.wind_speed_10m_max[i])} km/h).`);if((d.daily.precipitation_probability_max[i]||0)>=80)alerts.push(`Risque de pluie élevé le ${new Intl.DateTimeFormat('fr-FR',{weekday:'long'}).format(new Date(date+'T12:00:00'))} (${Math.round(d.daily.precipitation_probability_max[i])} %).`)});$('weatherAlerts').textContent=alerts.length?alerts.join(' '):'Aucun seuil de vigilance météo prédéfini détecté sur les trois prochains jours.'}
+async function refreshWeather(){const h=active();if(!h)return;status('Recherche de la météo locale…');try{const loc=await geocode(h.place),d=await getWeather(loc);weatherCache=d;const c=d.current,[label,icon]=weatherLabel(c.weather_code);$('locationLabel').textContent=`${loc.name}${loc.admin1?' · '+loc.admin1:''}`;$('weatherSummary').textContent=label;$('weatherIcon').textContent=icon;$('tempNow').textContent=`${Math.round(c.temperature_2m)} °C`;$('rainNow').textContent=`${Number(c.precipitation).toFixed(1)} mm`;$('windNow').textContent=`${Math.round(c.wind_speed_10m)} km/h`;const p=periods(d.hourly,d.current.time);renderRec('morning',summarize(d.hourly,p.m,false),h);renderRec('evening',summarize(d.hourly,p.e,true),h);$('dateLine').textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date());$('dayLabel').textContent='Aujourd’hui';renderForecast(d);renderAlerts(d,h);status(`Prévisions actualisées pour ${loc.name}. Repères indicatifs à confronter à l’observation du cheval.`)}catch(e){status(e.message||'Une erreur est survenue.',true)}}
+function renderHorseSelector(){const sel=$('horseSelect');sel.innerHTML='';state.horses.forEach(h=>{const o=document.createElement('option');o.value=h.id;o.textContent=h.name;sel.appendChild(o)});sel.value=state.activeId||'';$('horseCount').textContent=`${state.horses.length} cheval${state.horses.length>1?'x':''} enregistré${state.horses.length>1?'s':''}`}
+function renderBlankets(){const h=active(),list=$('blanketList');list.innerHTML='';if(!h.blankets.length){list.innerHTML='<p class="muted compact">Aucune couverture enregistrée pour ce cheval.</p>';return}h.blankets.forEach((b,i)=>{const row=document.createElement('div');row.className='list-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=b.name;const meta=document.createElement('small');meta.textContent=`${b.type} · ${b.weight?b.weight+' g':'grammage non précisé'}${b.waterproof?' · imperméable':''}`;info.append(title,meta);const del=document.createElement('button');del.className='button button-ghost small-button';del.textContent='Retirer';del.addEventListener('click',()=>{h.blankets.splice(i,1);persist();renderBlankets()});row.append(info,del);list.appendChild(row)})}
+function renderJournal(){const h=active(),list=$('journalList');list.innerHTML='';if(!h.journal.length){list.innerHTML='<p class="muted compact">Aucune observation enregistrée.</p>';return}h.journal.slice().reverse().slice(0,12).forEach(entry=>{const row=document.createElement('div');row.className='journal-entry';const date=document.createElement('strong');date.textContent=new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium'}).format(new Date(entry.date));const text=document.createElement('p');text.textContent=`${entry.feeling} · ${entry.note||'Sans commentaire'}`;row.append(date,text);list.appendChild(row)})}
+function renderDashboard(){const h=active();if(!h)return;renderHorseSelector();$('horseName').textContent=h.name;$('blanketHorseName').textContent=h.name;$('journalHorseName').textContent=h.name;$('reminderState').textContent=h.reminders?`Rappels souhaités à ${h.morning} et ${h.evening} (application ouverte)`:'Rappels désactivés';renderBlankets();renderJournal();hide('setup');show('dashboard');refreshWeather()}
+function editHorse(h){const f=$('horseForm');Object.entries(h).forEach(([k,v])=>{const el=f.elements.namedItem(k);if(el&&typeof v==='string')el.value=v});const reminder=$('horseForm').elements.namedItem('reminders');if(reminder)reminder.checked=!!h.reminders;$('editingId').value=h.id;$('formTitle').textContent='Modifier le profil de '+h.name;hide('dashboard');show('setup')}
+function openNewHorse(){ $('horseForm').reset();$('editingId').value='';$('formTitle').textContent='Faisons connaissance avec votre cheval.';hide('dashboard');show('setup')}
+$('horseForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),id=$('editingId').value;const old=state.horses.find(h=>h.id===id);const h=normalizeHorse({...old,id:id||uid(),name:String(f.get('name')).trim(),place:String(f.get('place')).trim(),coat:f.get('coat'),age:f.get('age'),sensitivity:f.get('sensitivity'),shelter:f.get('shelter'),condition:f.get('condition'),morning:f.get('morning'),evening:f.get('evening'),reminders:f.get('reminders')==='on'});if(old)state.horses=state.horses.map(x=>x.id===id?h:x);else state.horses.push(h);state.activeId=h.id;persist();renderDashboard()});
+$('horseSelect').addEventListener('change',e=>{state.activeId=e.target.value;persist();renderDashboard()});$('addHorseBtn').addEventListener('click',openNewHorse);$('editProfile').addEventListener('click',()=>{const h=active();if(h)editHorse(h)});$('refreshBtn').addEventListener('click',refreshWeather);
+$('blanketForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),h=active();h.blankets.push({name:String(f.get('blanketName')).trim(),type:f.get('blanketType'),weight:f.get('blanketWeight'),waterproof:f.get('waterproof')==='on'});persist();e.currentTarget.reset();renderBlankets();status('Couverture ajoutée à l’inventaire.')});
+$('journalForm').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.currentTarget),h=active();h.journal.push({date:new Date().toISOString(),feeling:f.get('feeling'),note:String(f.get('journalNote')||'').trim()});persist();e.currentTarget.reset();renderJournal();status('Observation enregistrée.')});
+$('deleteHorseBtn').addEventListener('click',()=>{const h=active();if(!h||!confirm(`Supprimer le profil de ${h.name} et ses données sur cet appareil ?`))return;state.horses=state.horses.filter(x=>x.id!==h.id);state.activeId=state.horses[0]?.id||null;persist();if(state.horses.length)renderDashboard();else{hide('dashboard');show('setup');$('horseForm').reset()}});
+$('enableNotifications').addEventListener('click',async()=>{if(!('Notification'in window)){alert('Notifications non prises en charge sur ce navigateur.');return}const p=await Notification.requestPermission();if(p==='granted'){new Notification('HorseWeather',{body:'Notifications autorisées. Les alertes affichées dans l’application sont consultables lors de votre visite.'});$('reminderState').textContent='Notifications autorisées · alertes automatiques en arrière-plan non configurées'}else alert('Autorisation non accordée.')});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;show('installBtn')});$('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;hide('installBtn')});
+initVersion();loadState();if(state.horses.length)renderDashboard();else show('setup');if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+$('cancelProfile').addEventListener('click',()=>{if(state.horses.length){hide('setup');show('dashboard')}else{$('horseForm').reset()}});

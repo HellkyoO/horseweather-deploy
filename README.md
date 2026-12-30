@@ -1,33 +1,27 @@
-# HorseWeather — v0.6.0
+# HorseWeather — v0.7.0
 
-Application web progressive (PWA) de repères météo personnalisés pour les propriétaires de chevaux.
+PWA de repères météo personnalisés pour les propriétaires de chevaux.
 
-## Nouveautés v0.6.0
-- Numéro de version visible dans le pied de page et mini journal des nouveautés.
-- Moteur de décision extrait dans `decision-engine.js` pour faciliter les tests et les évolutions.
-- Agrégation météo corrigée : les codes météo sont évalués comme un ensemble, et non via leur valeur maximale.
-- Les données manquantes peuvent conduire à une réponse explicite « Données météo insuffisantes ».
-- Explications plus transparentes sur les facteurs utilisés.
+## Nouveautés v0.7.0
+- Plusieurs profils équins sur un même appareil, avec migration automatique du profil v0.6.
+- Inventaire de couvertures individuel (type, grammage, imperméabilité).
+- Prévisions météo sur sept jours.
+- Repères de vigilance météo sur les trois prochains jours, visibles dans l'application.
+- Journal personnel des observations de confort.
+- Moteur de décision tenant compte de l'inventaire pour contextualiser l'explication, sans sélectionner automatiquement une couverture.
+- Version visible `v0.7.0` et cache PWA renouvelé.
 
-## Fichiers
-- `index.html` : structure de l'application
-- `styles.css` : interface responsive
-- `app.js` : profil, géocodage, météo et rendu
-- `decision-engine.js` : logique de décision indépendante
-- `version.json` : métadonnées de version
-- `manifest.webmanifest` : configuration PWA
-- `sw.js` : cache hors-ligne
-- `icons/` : icônes de l'application
-- `tests/decision-engine.test.js` : tests du moteur (Node.js)
+## Données et vie privée
+Les profils, inventaires et journaux sont stockés localement dans le navigateur via localStorage. Ils ne sont pas synchronisés entre appareils et peuvent être perdus si les données du navigateur sont effacées. Ne saisissez pas de données sensibles.
+
+## Alertes
+Les repères de vigilance sont calculés et affichés lorsque l'application récupère les prévisions. Les notifications en arrière-plan, application fermée, ne sont pas programmées dans cette version.
 
 ## Tests
-Avec Node.js installé, depuis la racine du projet :
-```bash
-node --test tests/decision-engine.test.js
-```
+Avec Node.js : `node --test tests/decision-engine.test.js`
 
-## Mise en ligne
-Publier le contenu de ce dossier à la racine de l'hébergement HTTPS. Vercel déploie automatiquement les commits de la branche `main`.
+## Limites
+Les recommandations sont des heuristiques expérimentales, non validées comme conseils vétérinaires. Elles ne remplacent ni l'observation du cheval ni l'avis d'un vétérinaire. L'inventaire des couvertures sert de mémo et ne constitue pas une prescription.
 
-## Limites importantes
-Les conseils de couverture restent des heuristiques expérimentales, non validées comme recommandations vétérinaires. Ils ne remplacent ni l'observation du cheval ni l'avis d'un vétérinaire. L'humidité est affichée comme contexte mais n'est pas utilisée seule pour décider. Les profils restent stockés localement dans le navigateur.
+## Déploiement
+Publier le contenu de ce dossier à la racine du dépôt connecté à Vercel, branche `main`.

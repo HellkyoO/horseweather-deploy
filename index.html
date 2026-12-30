@@ -1,79 +1,37 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#244638">
-  <meta name="description" content="Les conditions météo et des repères personnalisés pour la couverture de votre cheval.">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css">
-  <title>HorseWeather — Le bon confort, au bon moment</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#244638"><meta name="description" content="Météo et repères personnalisés pour le confort de vos chevaux.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="styles.css"><title>HorseWeather — Le bon confort, au bon moment</title>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#home"><span class="brand-mark">HW</span><span>horse<span class="brand-light">weather</span><small>LE CONFORT AU FIL DU TEMPS</small></span></a>
-    <button id="installBtn" class="button button-ghost hidden" type="button">Installer</button>
-  </header>
-
-  <main class="shell">
-    <section id="setup" class="panel setup-panel hidden">
-      <p class="eyebrow">BIENVENUE DANS HORSEWEATHER</p>
-      <h1>Commençons par faire connaissance avec votre cheval.</h1>
-      <p class="muted">Ces informations servent à contextualiser les conditions météo. Elles ne remplacent jamais l'observation du cheval ni l'avis d'un vétérinaire.</p>
-      <form id="horseForm" class="form-grid">
-        <label>Nom du cheval<input name="name" required maxlength="40" placeholder="Ex. : Spirit"></label>
-        <label>Lieu de vie (ville ou code postal)<input name="place" required placeholder="Ex. : Angers"></label>
-        <label>Type de robe / tonte<select name="coat"><option value="unclipped">Non tondu</option><option value="trace">Tonte partielle / de chasse</option><option value="clipped">Tondue</option></select></label>
-        <label>Âge<select name="age"><option value="adult">Adulte</option><option value="young">Jeune</option><option value="senior">Senior</option></select></label>
-        <label>Sensibilité au froid<select name="sensitivity"><option value="normal">Habituelle</option><option value="sensitive">Frileux / sensible</option><option value="robust">Peu frileux</option></select></label>
-        <label>Abri accessible<select name="shelter"><option value="yes">Oui, abri accessible</option><option value="partial">Partiellement</option><option value="no">Non</option></select></label>
-        <label>État corporel<select name="condition"><option value="normal">État corporel habituel</option><option value="thin">Plutôt maigre</option><option value="overweight">En surpoids</option></select></label>
-        <label>Heure du rappel matin<input name="morning" type="time" value="07:00" required></label>
-        <label>Heure du rappel soir<input name="evening" type="time" value="18:00" required></label>
-        <label class="check-row"><input name="reminders" type="checkbox"> Activer les rappels sur cet appareil</label>
-        <button class="button button-primary full" type="submit">Enregistrer le profil <span>→</span></button>
-      </form>
-    </section>
-
-    <section id="dashboard" class="hidden">
-      <div class="hero"><div><p class="eyebrow">VOTRE COMPAGNON MÉTÉO</p><h1>Bonjour, <span id="horseName">cavalier</span> <span class="leaf">✳</span></h1><p id="dateLine" class="hero-sub"></p></div><div class="horse-avatar" aria-hidden="true">♞</div></div>
-      <div class="location-line"><span>⌖</span><span id="locationLabel">Localisation</span><button id="editProfile" class="text-button" type="button">Modifier</button><button id="refreshBtn" class="icon-button" aria-label="Actualiser la météo" type="button">↻</button></div>
-      <div id="status" class="status" role="status">Chargement des prévisions…</div>
-      <section class="weather-card">
-        <div class="weather-heading"><div><p class="eyebrow">MÉTÉO DU JOUR</p><h2 id="weatherSummary">Prévisions locales</h2></div><div class="big-weather" id="weatherIcon">☁</div></div>
-        <div class="weather-stats">
-          <div><span class="stat-icon">℃</span><strong id="tempNow">—</strong><small>Température</small></div>
-          <div><span class="stat-icon">☂</span><strong id="rainNow">—</strong><small>Précipitations</small></div>
-          <div><span class="stat-icon">♧</span><strong id="windNow">—</strong><small>Vent</small></div>
-        </div>
-        <p class="data-credit">Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>
-      </section>
-      <div class="section-title"><div><p class="eyebrow">LES RENDEZ-VOUS DE</p><h2 id="dayLabel">Aujourd'hui</h2></div><span class="pill">Repères personnalisés</span></div>
-      <div class="recommendations">
-        <article class="recommendation" id="morningCard"><div class="rec-top"><span class="time-icon">☀</span><span class="eyebrow">CE MATIN</span></div><h3 id="morningTitle">Analyse en cours</h3><p id="morningText" class="muted">Nous récupérons les conditions météo.</p><div class="rec-weather" id="morningWeather">—</div></article>
-        <article class="recommendation" id="eveningCard"><div class="rec-top"><span class="time-icon">☾</span><span class="eyebrow">CE SOIR / CETTE NUIT</span></div><h3 id="eveningTitle">Analyse en cours</h3><p id="eveningText" class="muted">Nous récupérons les conditions météo.</p><div class="rec-weather" id="eveningWeather">—</div></article>
-      </div>
-      <aside class="care-note"><span>♡</span><div><strong>Le meilleur indicateur reste votre cheval.</strong><p>Vérifiez régulièrement son confort sous la couverture (chaleur, transpiration, frissons, comportement) et adaptez selon son état, son environnement et les conseils de votre vétérinaire.</p></div></aside>
-      <section class="settings-strip"><div><strong>Rappels</strong><p id="reminderState">Rappels désactivés</p></div><div class="settings-actions"><button id="enableNotifications" class="button button-secondary" type="button">Activer les notifications</button><button id="resetProfile" class="button button-ghost" type="button">Supprimer le profil et recommencer</button></div></section>
-    </section>
-    <footer class="app-footer">
-      <span>HORSEWEATHER · <strong id="appVersion">v0.6.0</strong> · <button id="changelogBtn" class="footer-link" type="button" aria-expanded="false">Nouveautés</button></span>
-      <span>Une aide à la décision, pas un diagnostic.</span>
-    </footer>
-    <section id="changelogPanel" class="changelog-panel hidden" aria-label="Nouveautés de la version">
-      <strong>Nouveautés — v0.6.0</strong>
-      <ul>
-        <li>Version affichée directement dans l'application.</li>
-        <li>Moteur de décision isolé et restructuré.</li>
-        <li>Analyse des périodes météo sans utiliser le code météo le plus élevé comme indicateur de gravité.</li>
-        <li>Gestion des données manquantes et explications plus transparentes.</li>
-      </ul>
-      <small>Build initial de la branche v0.6 · 30 décembre 2026</small>
-    </section>
-  </main>
-  <script src="decision-engine.js" defer></script>
-  <script src="app.js" defer></script>
-</body>
-</html>
+<header class="topbar"><a class="brand" href="#home"><span class="brand-mark">HW</span><span>horse<span class="brand-light">weather</span><small>LE CONFORT AU FIL DU TEMPS</small></span></a><button id="installBtn" class="button button-ghost hidden" type="button">Installer</button></header>
+<main class="shell">
+<section id="setup" class="panel setup-panel hidden">
+<p class="eyebrow">PROFIL ÉQUIN</p><h1 id="formTitle">Faisons connaissance avec votre cheval.</h1><p class="muted">Ces informations contextualisent les conditions météo. Elles ne remplacent ni l'observation du cheval ni l'avis vétérinaire.</p>
+<form id="horseForm" class="form-grid">
+<input type="hidden" id="editingId" name="editingId">
+<label>Nom du cheval<input name="name" required maxlength="40" placeholder="Ex. : Spirit"></label><label>Lieu de vie (ville ou code postal)<input name="place" required placeholder="Ex. : Angers"></label>
+<label>Type de robe / tonte<select name="coat"><option value="unclipped">Non tondu</option><option value="trace">Tonte partielle / de chasse</option><option value="clipped">Tondue</option></select></label><label>Âge<select name="age"><option value="adult">Adulte</option><option value="young">Jeune</option><option value="senior">Senior</option></select></label>
+<label>Sensibilité au froid<select name="sensitivity"><option value="normal">Habituelle</option><option value="sensitive">Frileux / sensible</option><option value="robust">Peu frileux</option></select></label><label>Abri accessible<select name="shelter"><option value="yes">Oui, abri accessible</option><option value="partial">Partiellement</option><option value="no">Non</option></select></label>
+<label>État corporel<select name="condition"><option value="normal">État corporel habituel</option><option value="thin">Plutôt maigre</option><option value="overweight">En surpoids</option></select></label><label>Heure de rappel matin<input name="morning" type="time" value="07:00" required></label><label>Heure de rappel soir<input name="evening" type="time" value="18:00" required></label><label class="check-row"><input name="reminders" type="checkbox"> Rappels souhaités sur cet appareil</label>
+<div class="form-actions full"><button class="button button-primary" type="submit">Enregistrer le profil →</button><button id="cancelProfile" class="button button-ghost" type="button">Annuler</button></div>
+</form></section>
+<section id="dashboard" class="hidden">
+<div class="hero"><div><p class="eyebrow">VOTRE COMPAGNON MÉTÉO</p><h1>Bonjour, <span id="horseName">cavalier</span> <span class="leaf">✳</span></h1><p id="dateLine" class="hero-sub"></p></div><div class="horse-avatar" aria-hidden="true">♞</div></div>
+<div class="horse-switcher"><label for="horseSelect">Cheval actif</label><select id="horseSelect" aria-label="Choisir un cheval"></select><span id="horseCount" class="pill"></span><button id="addHorseBtn" class="button button-secondary" type="button">＋ Ajouter un cheval</button></div>
+<div class="location-line"><span>⌖</span><span id="locationLabel">Localisation</span><button id="editProfile" class="text-button" type="button">Modifier le profil</button><button id="refreshBtn" class="icon-button" aria-label="Actualiser la météo" type="button">↻</button></div><div id="status" class="status" role="status">Chargement des prévisions…</div>
+<section class="weather-card"><div class="weather-heading"><div><p class="eyebrow">MÉTÉO DU JOUR</p><h2 id="weatherSummary">Prévisions locales</h2></div><div class="big-weather" id="weatherIcon">☁</div></div><div class="weather-stats"><div><span class="stat-icon">℃</span><strong id="tempNow">—</strong><small>Température</small></div><div><span class="stat-icon">☂</span><strong id="rainNow">—</strong><small>Précipitations</small></div><div><span class="stat-icon">♧</span><strong id="windNow">—</strong><small>Vent</small></div></div><p class="data-credit">Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p></section>
+<div class="section-title"><div><p class="eyebrow">LES RENDEZ-VOUS DE</p><h2 id="dayLabel">Aujourd’hui</h2></div><span class="pill">Repères personnalisés</span></div>
+<div class="recommendations"><article class="recommendation" id="morningCard"><div class="rec-top"><span class="time-icon">☀</span><span class="eyebrow">CE MATIN</span></div><h3 id="morningTitle">Analyse en cours</h3><p id="morningText" class="muted">Nous récupérons les conditions météo.</p><div class="rec-weather" id="morningWeather">—</div></article><article class="recommendation" id="eveningCard"><div class="rec-top"><span class="time-icon">☾</span><span class="eyebrow">CE SOIR / CETTE NUIT</span></div><h3 id="eveningTitle">Analyse en cours</h3><p id="eveningText" class="muted">Nous récupérons les conditions météo.</p><div class="rec-weather" id="eveningWeather">—</div></article></div>
+<section class="feature-panel"><div class="section-title compact-title"><div><p class="eyebrow">ANTICIPER</p><h2>Les 7 prochains jours</h2></div><span class="pill">Prévisions</span></div><div id="forecastGrid" class="forecast-grid"><p class="muted">Chargement des prévisions…</p></div><div class="alert-box"><strong>Vigilance météo</strong><p id="weatherAlerts">Analyse des prochains jours…</p><small>Alertes indicatives affichées lors de l'ouverture de l'application ; aucune notification en arrière-plan n'est programmée.</small></div></section>
+<section class="feature-panel"><div class="section-title compact-title"><div><p class="eyebrow">ÉQUIPEMENT</p><h2>Couvertures de <span id="blanketHorseName">ce cheval</span></h2></div></div><p class="muted small-copy">Enregistrez l'équipement disponible. HorseWeather ne choisit pas automatiquement une couverture : vérifiez toujours son état, son ajustement et son adéquation aux conditions.</p><div id="blanketList" class="stack-list"></div><form id="blanketForm" class="inline-form"><label>Nom<input name="blanketName" required maxlength="50" placeholder="Ex. : Imperméable bleu"></label><label>Type<select name="blanketType"><option>Imperméable</option><option>Couverture d'écurie</option><option>Polaire / séchante</option><option>Couverture d'extérieur</option><option>Autre</option></select></label><label>Grammage (g)<input name="blanketWeight" type="number" min="0" max="500" step="50" placeholder="0, 100, 200…"></label><label class="check-row"><input name="waterproof" type="checkbox"> Imperméable</label><button class="button button-secondary" type="submit">＋ Ajouter à l'inventaire</button></form></section>
+<section class="feature-panel"><div class="section-title compact-title"><div><p class="eyebrow">OBSERVATIONS</p><h2>Journal de confort</h2></div><span class="pill">Pour <span id="journalHorseName">ce cheval</span></span></div><p class="muted small-copy">Notez ce que vous observez afin de garder un historique personnel. Ces notes ne sont pas analysées automatiquement par le moteur.</p><form id="journalForm" class="journal-form"><label>Observation<select name="feeling"><option>Confort habituel</option><option>Semble avoir froid</option><option>Semble avoir trop chaud</option><option>Transpiration</option><option>Frissons</option><option>Comportement inhabituel</option><option>Autre observation</option></select></label><label>Commentaire<textarea name="journalNote" rows="2" maxlength="500" placeholder="Contexte, météo, couverture portée…"></textarea></label><button class="button button-secondary" type="submit">Enregistrer l'observation</button></form><div id="journalList" class="stack-list"></div></section>
+<aside class="care-note"><span>♡</span><div><strong>Le meilleur indicateur reste votre cheval.</strong><p>Vérifiez régulièrement sa chaleur, sa transpiration, ses frissons et son comportement. Adaptez selon son état, son environnement et les conseils de votre vétérinaire.</p></div></aside>
+<section class="settings-strip"><div><strong>Rappels et gestion</strong><p id="reminderState">Rappels désactivés</p></div><div class="settings-actions"><button id="enableNotifications" class="button button-secondary" type="button">Activer les notifications</button><button id="deleteHorseBtn" class="button button-ghost" type="button">Supprimer ce cheval</button></div></section>
+</section>
+<footer class="app-footer"><span>HORSEWEATHER · <strong id="appVersion">v0.7.0</strong> · <button id="changelogBtn" class="footer-link" type="button" aria-expanded="false">Nouveautés</button></span><span>Une aide à la décision, pas un diagnostic.</span></footer>
+<section id="changelogPanel" class="changelog-panel hidden" aria-label="Nouveautés"><strong>Nouveautés — v0.7.0</strong><ul><li>Gestion de plusieurs profils de chevaux sur un même appareil.</li><li>Inventaire individuel des couvertures.</li><li>Prévisions météo sur sept jours.</li><li>Repères de vigilance météo sur les trois prochains jours.</li><li>Journal personnel des observations de confort.</li><li>Migration automatique du profil v0.6 existant.</li></ul><small>Version 0.7.0 · 30 décembre 2026</small></section>
+</main>
+<script src="decision-engine.js" defer></script><script src="app.js" defer></script>
+</body></html>
